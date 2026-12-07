@@ -12,3 +12,9 @@ build/
 mutants/
 .mutmut-cache
 rust/target/
+
+# Build, test, cache, and environment artifacts
+*$py.class
+target/
+*.so
+.env
