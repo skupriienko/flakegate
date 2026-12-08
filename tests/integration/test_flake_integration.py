@@ -1,4 +1,4 @@
-"""Integration tests for flake-chaos-gate CLI, MCP server, and 0-Cyrillic purity."""
+"""Integration tests for flakegate CLI, MCP server, and 0-Cyrillic purity."""
 from __future__ import annotations
 
 import io
@@ -6,8 +6,8 @@ import json
 import re
 from pathlib import Path
 
-from flake_chaos_gate.cli import main as cli_main
-from flake_chaos_gate.mcp_server import PROTOCOL_VERSION, TOOLS, run_stdio_server
+from flakegate.cli import main as cli_main
+from flakegate.mcp_server import PROTOCOL_VERSION, TOOLS, run_stdio_server
 
 
 def test_cli_and_mcp_roundtrip(tmp_path: Path) -> None:

@@ -1,11 +1,11 @@
-"""Unit tests for flake-chaos-gate."""
+"""Unit tests for flakegate."""
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
 
-from flake_chaos_gate import (
+from flakegate import (
     BlackboxFlightRecorder,
     analyze_flake_outcomes_raw,
     audit_popper_falsifiers,

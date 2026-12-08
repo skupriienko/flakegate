@@ -1,4 +1,4 @@
-"""Command-line interface for flake-chaos-gate (9 subcommands)."""
+"""Command-line interface for flakegate (9 subcommands)."""
 from __future__ import annotations
 
 import argparse
@@ -22,7 +22,7 @@ def _emit(data: Any) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="flake-chaos-gate", description="SplitMix64 flake chaos & CI verification gate.")
+    parser = argparse.ArgumentParser(prog="flakegate", description="SplitMix64 flake chaos & CI verification gate.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_plan = sub.add_parser("chaos-plan", help="Generate deterministic SplitMix64 chaos schedule")

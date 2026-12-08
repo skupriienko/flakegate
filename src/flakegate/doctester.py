@@ -69,7 +69,7 @@ def run_markdown_doctest(path: Path, *, execute_python: bool = False) -> dict[st
                         cwd=tmpdir,
                         capture_output=True,
                         text=True,
-                        timeout=10,
+                        timeout=30,
                         check=False,
                     )
                     ok = proc.returncode == 0

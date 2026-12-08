@@ -1,7 +1,7 @@
-"""Deterministic mutation tests for flake-chaos-gate."""
+"""Deterministic mutation tests for flakegate."""
 from __future__ import annotations
 
-from flake_chaos_gate import analyze_flake_outcomes_raw, generate_chaos_schedule_raw
+from flakegate import analyze_flake_outcomes_raw, generate_chaos_schedule_raw
 
 
 def test_mutation_seed_changes_schedule() -> None:

@@ -1,4 +1,4 @@
-"""Zero-dependency Stdio JSON-RPC 2.0 MCP Server (protocolVersion 2026-07-28) for flake-chaos-gate."""
+"""Zero-dependency Stdio JSON-RPC 2.0 MCP Server (protocolVersion 2026-07-28) for flakegate."""
 from __future__ import annotations
 
 import json
@@ -19,7 +19,7 @@ from .rust_core import (
     generate_chaos_schedule_raw,
 )
 
-SERVER_NAME = "flake-chaos-gate-mcp"
+SERVER_NAME = "flakegate-mcp"
 SERVER_VERSION = "1.0.0"
 PROTOCOL_VERSION = "2026-07-28"
 MAX_STDIN_LINE_BYTES = 4_194_304

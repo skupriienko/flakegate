@@ -1,10 +1,10 @@
-"""Fuzz tests for flake-chaos-gate."""
+"""Fuzz tests for flakegate."""
 from __future__ import annotations
 
 import io
 
-from flake_chaos_gate import analyze_flake_outcomes_raw, generate_chaos_schedule_raw
-from flake_chaos_gate.mcp_server import MAX_STDIN_LINE_BYTES, run_stdio_server
+from flakegate import analyze_flake_outcomes_raw, generate_chaos_schedule_raw
+from flakegate.mcp_server import MAX_STDIN_LINE_BYTES, run_stdio_server
 
 
 def test_fuzz_empty_and_bad_runs() -> None:

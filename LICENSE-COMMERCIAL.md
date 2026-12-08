@@ -1,11 +1,11 @@
 # Commercial License & Community Grant (`LICENSE-COMMERCIAL.md`)
 
-**Copyright (c) 2026 Serhii Kupriienko (`flake-chaos-gate`). All rights reserved.**
+**Copyright (c) 2026 Serhii Kupriienko (`flakegate`). All rights reserved.**
 
 This repository operates under an **Open-Core Dual-Contour Model** combining an open-source core (**`Apache-2.0`**, [`LICENSE`](LICENSE)) with a commercial **Common Paper Software License Agreement (Version 1.0)** Cover Page (`$119.00/mo` Org tier).
 
 ## 1. Permanently Open-Source Core (`Apache-2.0`)
-- Local CLI (`flake-chaos-gate chaos-plan`, `analyze-runs`, `blackbox-demo`, `doc-test`, `popper-audit`, `adversarial-vectors`, `verify-license`, `benchmark`)
+- Local CLI (`flakegate chaos-plan`, `analyze-runs`, `blackbox-demo`, `doc-test`, `popper-audit`, `adversarial-vectors`, `verify-license`, `benchmark`)
 - Pure Safe Rust core (`rust/src/lib.rs`, `flake-chaos-worker`) and Python fallback parity engines
 
 ## 2. Common Paper Software License Agreement (v1.0)

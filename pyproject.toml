@@ -2,18 +2,18 @@
 
 [project.urls]
 Homepage = "https://skupriienko.github.io/"
-Repository = "https://github.com/skupriienko/flake-chaos-gate"
+Repository = "https://github.com/skupriienko/flakegate"
 Interactive_Lab = "https://skupriienko.github.io/#ai-lab"
-Issues = "https://github.com/skupriienko/flake-chaos-gate/issues"
+Issues = "https://github.com/skupriienko/flakegate/issues"
 
 [build-system]
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "flake-chaos-gate"
-version = "1.0.0"
-description = "Zero-dependency SplitMix64 flaky-test chaos scheduler, sys.settrace post-mortem flight recorder, Markdown doc-tester, Popperian assertion auditor, and cold-recovery canary gate with Pure Safe Rust core, CLI, and MCP server."
+name = "flakegate"
+version = "1.0.1"
+description = "Expose order-dependent flaky tests, capture sys.settrace post-mortem flight logs, and verify Markdown doctests before CI turns red — zero-dependency Python + Pure Safe Rust."
 readme = "README.md"
 authors = [
     { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
@@ -48,14 +48,16 @@ dev = [
 ]
 
 [project.scripts]
-flake-chaos-gate = "flake_chaos_gate.cli:main"
-flake-chaos-gate-mcp = "flake_chaos_gate.mcp_server:main"
+flakegate = "flakegate.cli:main"
+flakegate-mcp = "flakegate.mcp_server:main"
+flake-chaos-gate = "flakegate.cli:main"
+flake-chaos-gate-mcp = "flakegate.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-flake_chaos_gate = ["py.typed"]
+flakegate = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
