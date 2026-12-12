@@ -7,12 +7,12 @@ Interactive_Lab = "https://skupriienko.github.io/#ai-lab"
 Issues = "https://github.com/skupriienko/flakegate/issues"
 
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=75.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "flakegate"
-version = "1.0.1"
+version = "1.0.2"
 description = "Expose order-dependent flaky tests, capture sys.settrace post-mortem flight logs, and verify Markdown doctests before CI turns red — zero-dependency Python + Pure Safe Rust."
 readme = "README.md"
 authors = [
@@ -43,8 +43,8 @@ test = [
 dev = [
     "pytest>=8.0.0",
     "hypothesis>=6.100.0",
-    "ruff>=0.4.0",
-    "mypy>=1.9.0",
+    "ruff>=0.11.0",
+    "mypy>=1.14.0",
 ]
 
 [project.scripts]
