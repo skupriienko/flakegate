@@ -1,4 +1,5 @@
 """Deterministic mutation tests for flakegate."""
+
 from __future__ import annotations
 
 from flakegate import analyze_flake_outcomes_raw, generate_chaos_schedule_raw

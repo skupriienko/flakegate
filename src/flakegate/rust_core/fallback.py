@@ -1,4 +1,5 @@
 """Pure-Python fallback implementation matching Pure Safe Rust worker parity."""
+
 from __future__ import annotations
 
 import math
@@ -73,7 +74,14 @@ def generate_chaos_schedule(
 
 def analyze_flake_outcomes(runs: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     by_test: dict[str, dict[str, Any]] = defaultdict(
-        lambda: {"total": 0, "passed": 0, "fail_orders": [], "pass_orders": [], "fail_jitters": [], "pass_jitters": []}
+        lambda: {
+            "total": 0,
+            "passed": 0,
+            "fail_orders": [],
+            "pass_orders": [],
+            "fail_jitters": [],
+            "pass_jitters": [],
+        }
     )
     for item in runs:
         tid = str(item.get("test_id", "")).strip()

@@ -1,4 +1,5 @@
 """Integration tests for flakegate CLI, MCP server, and 0-Cyrillic purity."""
+
 from __future__ import annotations
 
 import io
@@ -24,7 +25,12 @@ def test_cli_and_mcp_roundtrip(tmp_path: Path) -> None:
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "flake_canary_check", "arguments": {}}},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "flake_canary_check", "arguments": {}},
+        },
     ]
     stdin = io.StringIO("\n".join(json.dumps(r) for r in reqs) + "\n")
     stdout = io.StringIO()

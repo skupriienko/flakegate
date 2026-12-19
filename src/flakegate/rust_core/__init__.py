@@ -1,4 +1,5 @@
 """Rust-first dispatch layer with exact pure-Python fallback parity."""
+
 from __future__ import annotations
 
 import time
@@ -39,11 +40,17 @@ def generate_chaos_schedule_raw(
     backend: str = "auto",
 ) -> dict[str, Any]:
     norm = [str(t) for t in test_ids]
-    res = _dispatch("generate_chaos_schedule", {"test_ids": norm, "rounds": rounds, "seed": seed}, backend)
-    return res if res is not None else fallback.generate_chaos_schedule(norm, rounds=rounds, seed=seed)
+    res = _dispatch(
+        "generate_chaos_schedule", {"test_ids": norm, "rounds": rounds, "seed": seed}, backend
+    )
+    return (
+        res if res is not None else fallback.generate_chaos_schedule(norm, rounds=rounds, seed=seed)
+    )
 
 
-def analyze_flake_outcomes_raw(runs: Sequence[Mapping[str, Any]], *, backend: str = "auto") -> dict[str, Any]:
+def analyze_flake_outcomes_raw(
+    runs: Sequence[Mapping[str, Any]], *, backend: str = "auto"
+) -> dict[str, Any]:
     norm = [dict(r) for r in runs]
     res = _dispatch("analyze_flake_outcomes", {"runs": norm}, backend)
     return res if res is not None else fallback.analyze_flake_outcomes(norm)

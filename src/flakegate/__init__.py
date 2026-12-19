@@ -1,4 +1,5 @@
 """Zero-dependency SplitMix64 flake chaos scheduler, flight recorder, Markdown doctester, and Popperian auditor."""
+
 from __future__ import annotations
 
 from .blackbox import BlackboxFlightRecorder

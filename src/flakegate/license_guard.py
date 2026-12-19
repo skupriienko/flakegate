@@ -1,4 +1,5 @@
 """Offline and online HMAC-SHA256 commercial license verification for flakegate."""
+
 from __future__ import annotations
 
 import hashlib
@@ -26,15 +27,33 @@ def verify_license_token(token: str | None, secret: str | None = None) -> dict[s
             "valid": not enforce,
             "tier": "community_seed" if not enforce else "unlicensed",
             "enforced": enforce,
-            "reason": "Community Seed Grant (<200 employees, <$10M revenue)" if not enforce else "Missing license token",
+            "reason": "Community Seed Grant (<200 employees, <$10M revenue)"
+            if not enforce
+            else "Missing license token",
         }
     if tok.startswith("flake_live_") and len(tok) >= 20:
-        return {"valid": True, "tier": "org_live", "enforced": enforce, "reason": "Live Merchant-of-Record token"}
+        return {
+            "valid": True,
+            "tier": "org_live",
+            "enforced": enforce,
+            "reason": "Live Merchant-of-Record token",
+        }
     if tok.startswith("flake_offline_"):
         parts = tok.split("_")
         if len(parts) >= 5:
             org, tier, sig = parts[2], parts[3], parts[4]
             expected = issue_offline_token(org, tier, secret=secret).split("_")[-1]
             if hmac.compare_digest(sig, expected):
-                return {"valid": True, "tier": tier, "org": org, "enforced": enforce, "reason": "Verified offline HMAC-SHA256 token"}
-    return {"valid": False, "tier": "invalid", "enforced": enforce, "reason": "Invalid license token signature"}
+                return {
+                    "valid": True,
+                    "tier": tier,
+                    "org": org,
+                    "enforced": enforce,
+                    "reason": "Verified offline HMAC-SHA256 token",
+                }
+    return {
+        "valid": False,
+        "tier": "invalid",
+        "enforced": enforce,
+        "reason": "Invalid license token signature",
+    }

@@ -1,4 +1,5 @@
 """Unit tests for flakegate."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -24,8 +25,12 @@ def test_rust_parity_and_flake_classification() -> None:
     assert using_rust_backend()
     assert ping_raw(backend="rust")["forbid_unsafe"] is True
 
-    r_sched = generate_chaos_schedule_raw(["t1", "t2", "t3", "t4"], rounds=4, seed=99, backend="rust")
-    p_sched = generate_chaos_schedule_raw(["t1", "t2", "t3", "t4"], rounds=4, seed=99, backend="python")
+    r_sched = generate_chaos_schedule_raw(
+        ["t1", "t2", "t3", "t4"], rounds=4, seed=99, backend="rust"
+    )
+    p_sched = generate_chaos_schedule_raw(
+        ["t1", "t2", "t3", "t4"], rounds=4, seed=99, backend="python"
+    )
     assert r_sched == p_sched
 
     runs = [
@@ -34,7 +39,9 @@ def test_rust_parity_and_flake_classification() -> None:
         {"test_id": "t_race", "passed": True, "order_index": 1, "jitter_ms": 1.0},
         {"test_id": "t_race", "passed": False, "order_index": 1, "jitter_ms": 20.0},
     ]
-    assert analyze_flake_outcomes_raw(runs, backend="rust") == analyze_flake_outcomes_raw(runs, backend="python")
+    assert analyze_flake_outcomes_raw(runs, backend="rust") == analyze_flake_outcomes_raw(
+        runs, backend="python"
+    )
     res = analyze_flake_outcomes_raw(runs, backend="rust")
     assert res["flaky_count"] == 2
     by_id = {r["test_id"]: r for r in res["reports"]}
@@ -55,7 +62,10 @@ def test_blackbox_doctest_and_popper(tmp_path: Path) -> None:
     assert rec.autopsy["exception_type"] == "ValueError"
 
     md = tmp_path / "doc.md"
-    md.write_text("# Doc\n```python\nx = 1 + 1\nassert x == 2\n```\n```json\n{\"ok\": true}\n```\n", encoding="utf-8")
+    md.write_text(
+        '# Doc\n```python\nx = 1 + 1\nassert x == 2\n```\n```json\n{"ok": true}\n```\n',
+        encoding="utf-8",
+    )
     dt = run_markdown_doctest(md, execute_python=True)
     assert dt["ok"] is True
     assert dt["checked_blocks"] == 2

@@ -1,4 +1,5 @@
 """Command-line interface for flakegate (9 subcommands)."""
+
 from __future__ import annotations
 
 import argparse
@@ -22,7 +23,9 @@ def _emit(data: Any) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="flakegate", description="SplitMix64 flake chaos & CI verification gate.")
+    parser = argparse.ArgumentParser(
+        prog="flakegate", description="SplitMix64 flake chaos & CI verification gate."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_plan = sub.add_parser("chaos-plan", help="Generate deterministic SplitMix64 chaos schedule")
@@ -35,17 +38,25 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("blackbox-demo", help="Demonstrate BlackboxFlightRecorder on failing call")
 
-    p_doc = sub.add_parser("doc-test", help="Validate/execute fenced python and json blocks in Markdown")
+    p_doc = sub.add_parser(
+        "doc-test", help="Validate/execute fenced python and json blocks in Markdown"
+    )
     p_doc.add_argument("markdown_file", type=Path)
     p_doc.add_argument("--execute", action="store_true")
 
-    p_pop = sub.add_parser("popper-audit", help="Audit test file for assertion-free or tautological tests")
+    p_pop = sub.add_parser(
+        "popper-audit", help="Audit test file for assertion-free or tautological tests"
+    )
     p_pop.add_argument("test_file", type=Path)
 
-    p_adv = sub.add_parser("adversarial-vectors", help="Synthesize boundary vectors from param:type specs")
+    p_adv = sub.add_parser(
+        "adversarial-vectors", help="Synthesize boundary vectors from param:type specs"
+    )
     p_adv.add_argument("specs", nargs="+", help="Pairs like count:int name:str")
 
-    p_lic = sub.add_parser("verify-license", help="Verify Community Seed or commercial license token")
+    p_lic = sub.add_parser(
+        "verify-license", help="Verify Community Seed or commercial license token"
+    )
     p_lic.add_argument("--token", default=None)
 
     p_bench = sub.add_parser("benchmark", help="Benchmark Python fallback vs Pure Safe Rust worker")

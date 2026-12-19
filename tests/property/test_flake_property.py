@@ -1,4 +1,5 @@
 """Hypothesis property tests for flakegate."""
+
 from __future__ import annotations
 
 from hypothesis import given
@@ -19,7 +20,10 @@ def test_schedule_preserves_test_multiset(seed: int, rounds: int) -> None:
 @given(st.integers(min_value=1, max_value=20), st.integers(min_value=0, max_value=20))
 def test_wilson_bounds_valid(total: int, passed_raw: int) -> None:
     passed = min(total, passed_raw)
-    runs = [{"test_id": "t", "passed": i < passed, "order_index": i, "jitter_ms": 0.0} for i in range(total)]
+    runs = [
+        {"test_id": "t", "passed": i < passed, "order_index": i, "jitter_ms": 0.0}
+        for i in range(total)
+    ]
     res = analyze_flake_outcomes_raw(runs, backend="python")
     rep = res["reports"][0]
     assert 0.0 <= rep["wilson_ci95_low"] <= rep["pass_rate"] <= rep["wilson_ci95_high"] <= 1.0

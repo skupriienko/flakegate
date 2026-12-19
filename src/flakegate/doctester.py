@@ -1,4 +1,5 @@
 """Sandboxed Markdown fenced code-block doctester (python & json)."""
+
 from __future__ import annotations
 
 import ast
@@ -50,16 +51,34 @@ def run_markdown_doctest(path: Path, *, execute_python: bool = False) -> dict[st
             if lang == "json":
                 try:
                     json.loads(code)
-                    results.append({"block": idx, "lang": lang, "line": blk["start_line"], "ok": True})
+                    results.append(
+                        {"block": idx, "lang": lang, "line": blk["start_line"], "ok": True}
+                    )
                 except json.JSONDecodeError as exc:
                     failures += 1
-                    results.append({"block": idx, "lang": lang, "line": blk["start_line"], "ok": False, "error": str(exc)})
+                    results.append(
+                        {
+                            "block": idx,
+                            "lang": lang,
+                            "line": blk["start_line"],
+                            "ok": False,
+                            "error": str(exc),
+                        }
+                    )
             elif lang in {"python", "py"}:
                 try:
                     ast.parse(code)
                 except SyntaxError as exc:
                     failures += 1
-                    results.append({"block": idx, "lang": lang, "line": blk["start_line"], "ok": False, "error": str(exc)})
+                    results.append(
+                        {
+                            "block": idx,
+                            "lang": lang,
+                            "line": blk["start_line"],
+                            "ok": False,
+                            "error": str(exc),
+                        }
+                    )
                     continue
                 if execute_python:
                     script = Path(tmpdir) / f"block_{idx}.py"
@@ -85,7 +104,9 @@ def run_markdown_doctest(path: Path, *, execute_python: bool = False) -> dict[st
                         }
                     )
                 else:
-                    results.append({"block": idx, "lang": lang, "line": blk["start_line"], "ok": True})
+                    results.append(
+                        {"block": idx, "lang": lang, "line": blk["start_line"], "ok": True}
+                    )
 
     return {
         "file": str(path),

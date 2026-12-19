@@ -1,4 +1,5 @@
 """Popperian assertion falsifier auditor, adversarial vector generator, and sleeper canaries."""
+
 from __future__ import annotations
 
 import ast
@@ -15,21 +16,25 @@ def audit_popper_falsifiers(test_file: Path) -> dict[str, Any]:
     has_raises = "raises" in test_file.read_text(encoding="utf-8")
 
     for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith(
+            "test_"
+        ):
             test_count += 1
             asserts = [n for n in ast.walk(node) if isinstance(n, ast.Assert)]
             tautology = any(
-                isinstance(a.test, ast.Constant) and a.test.value is True
-                for a in asserts
+                isinstance(a.test, ast.Constant) and a.test.value is True for a in asserts
             )
             calls_raises = any(
-                isinstance(n, ast.Attribute) and n.attr == "raises"
-                for n in ast.walk(node)
+                isinstance(n, ast.Attribute) and n.attr == "raises" for n in ast.walk(node)
             )
             if not asserts and not calls_raises:
-                weak_tests.append({"name": node.name, "line": node.lineno, "issue": "no_assertions"})
+                weak_tests.append(
+                    {"name": node.name, "line": node.lineno, "issue": "no_assertions"}
+                )
             elif tautology:
-                weak_tests.append({"name": node.name, "line": node.lineno, "issue": "tautological_assert_true"})
+                weak_tests.append(
+                    {"name": node.name, "line": node.lineno, "issue": "tautological_assert_true"}
+                )
 
     return {
         "file": str(test_file),

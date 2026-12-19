@@ -1,4 +1,5 @@
 """Runnable quickstart for flakegate."""
+
 from __future__ import annotations
 
 from flakegate import (

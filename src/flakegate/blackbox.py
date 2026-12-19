@@ -1,4 +1,5 @@
 """Zero-overhead ring-buffer post-mortem flight recorder (pytest-blackbox)."""
+
 from __future__ import annotations
 
 import sys
