@@ -1,91 +1,131 @@
-# Competitive Research: `flakegate`
+# flakegate — Competitive Research
 
 ## Executive Summary
 
-`flakegate` occupies the **zero-dependency, deterministic, local-first** tier of the modern developer and AI-agent tooling stack. While large multi-agent orchestration frameworks and heavy SaaS platforms optimize for distributed workflows, cloud dashboards, and LLM-driven flexibility, `flakegate` focuses on reproducible, auditable pre-flight checks and fast CLI/MCP integration with minimal operational overhead.
+Flaky-test tooling splits into **in-process retry plugins** (**`pytest-flaky`**, Playwright/Jest retries) that mask intermittent failures without diagnosing root cause, and **hosted CI analytics/quarantine platforms** (**Trunk Flaky Tests**, **Buildkite Test Engine**, **BuildPulse**, **Datadog CI Visibility**, **Gradle Develocity**).
+
+`flakegate` (`v1.0.2`) occupies the **zero-dependency, deterministic diagnosis niche**: it generates seed-reproducible SplitMix64 chaos schedules to *expose* order-dependent tests, classifies root causes using Wilson score statistics in Pure Safe Rust, records bounded `sys.settrace` flight logs on crash, and verifies Markdown doctests—all locally without uploading JUnit XML to external services.
 
 ## Key Research Findings
 
-1. **Zero-Toolchain & Fast CLI UX Dominates Adoption:** Modern Python developer tools led by [`astral-sh/uv`](https://github.com/astral-sh/uv) and [`astral-sh/ruff`](https://github.com/astral-sh/ruff) prove that fast, self-contained CLIs with predictable configuration and instant cold starts consistently outperform heavyweight plugin stacks.
-2. **Stdio MCP Is the Standard Local Agent Interface:** [`modelcontextprotocol/python-sdk`](https://github.com/modelcontextprotocol/python-sdk) and [FastMCP](https://gofastmcp.com/) established stdio JSON-RPC 2.0 as the de-facto contract for exposing bounded, auditable tools to coding agents without running persistent HTTP daemons.
-3. **Orchestrators vs. Deterministic Gates Are Complementary:** Frameworks such as [`langchain-ai/langgraph`](https://github.com/langchain-ai/langgraph) and [`crewAIInc/crewAI`](https://github.com/crewAIInc/crewAI) coordinate multi-step agent state, while [`microsoft/autogen`](https://github.com/microsoft/autogen) has shifted to maintenance mode. Deterministic tools like `flakegate` plug in as reliable guardrails inside those graphs.
-4. **Structured Contracts Beat Ad-Hoc Prompts:** Libraries such as [`pydantic/pydantic-core`](https://github.com/pydantic/pydantic-core) and [`pydantic/pydantic-ai`](https://github.com/pydantic/pydantic-ai) show that explicit schemas and typed validation eliminate entire classes of silent drift in LLM workflows.
-5. **Reader-First Documentation Improves Adoption:** Best-in-class repositories aligned with [`standard-readme/standard-readme`](https://github.com/standard-readme/standard-readme) and [`badges/shields`](https://github.com/badges/shields) present a concise BLUF, copy-pasteable quickstart, explicit comparison matrix, and clear non-goals above the fold.
+1. **Practical Flaky Test Prediction Without Heavy Reruns**: *Gruber et al.* (arXiv:2302.09330) demonstrated predicting flakiness from test outcomes, durations, and code-evolution history without expensive repeated CI reruns (https://arxiv.org/abs/2302.09330).
+2. **Root-Cause Categorization Moves Beyond Binary Detection**: *FlaKat* (arXiv:2403.01003) and *FlakyFix* (arXiv:2307.00012) shift focus from "is it flaky?" to classifying *why* (state leak, async wait, timing race, environment) (https://arxiv.org/abs/2403.01003, https://arxiv.org/abs/2307.00012).
+3. **Wilson Score Intervals Beat Naive Failure Percentages**: For rare flaky failures (e.g., 99% pass rate), the standard Wald interval behaves poorly; Wilson score bounds prevent false positives on small CI sample sizes.
+4. **Retry Plugins Mask Symptoms Rather Than Fixing Coupling**: **`pytest-flaky`** reruns failed tests inline to green up builds, but cannot permute execution order to expose shared-state leaks or record pre-crash `sys.settrace` frames.
+5. **Hosted Quarantine Platforms Target Team-Scale CI Telemetry**: **Trunk Flaky Tests**, **Buildkite Test Engine**, **BuildPulse**, and **Datadog CI Visibility** ingest JUnit XML across commits to auto-quarantine flaky tests and route alerts to code owners (https://trunk.io/products/flaky-tests, https://buildkite.com/platform/test-engine, https://buildpulse.io/, https://www.datadoghq.com/product/ci-cd-monitoring/ci-visibility/).
+6. **Build-System Reliability Suites Focus on JVM/Gradle**: **Gradle Develocity** provides failure analytics and retry classification tailored primarily to enterprise Java/Gradle/Maven builds (https://gradle.com/develocity/).
 
 ## Competitor Profiles
 
-### [`langchain-ai/langgraph`](https://github.com/langchain-ai/langgraph)
-- **Role:** Stateful graph-based agent orchestration runtime with checkpointing and human-in-the-loop interrupts.
-- **Strength:** Production-ready control flow for complex, long-running multi-agent applications.
-- **Gap vs. `flakegate`:** Heavy dependency graph and runtime complexity when you only need a deterministic local check or tool.
+### 1. `pytest-flaky` (OSS)
+- **Category**: Open-source `pytest` rerun plugin (https://github.com/box/flaky).
+- **Strengths**: Drop-in `@pytest.mark.flaky(rerun=5)` decorator for immediately retrying intermittent failures.
+- **Limitations**: Masks flakiness rather than exposing order-dependent state leaks; no SplitMix64 chaos scheduling, no `sys.settrace` flight recorder, and no Markdown doctester.
 
-### [`crewAIInc/crewAI`](https://github.com/crewAIInc/crewAI)
-- **Role:** High-level role-playing multi-agent framework and event-driven Flows.
-- **Strength:** Fast prototyping of collaborative LLM agent workflows.
-- **Gap vs. `flakegate`:** Probabilistic LLM outputs are not suited for repeatable CI/CD gating without deterministic validators.
+### 2. Trunk Flaky Tests
+- **Category**: Hosted CI flaky-test detection and automatic quarantine service (https://trunk.io/products/flaky-tests).
+- **Strengths**: Ingests JUnit XML from pytest/Jest/etc., detects pass/fail discrepancies across identical commits, and automatically quarantines flaky tests out of merge-blocking paths.
+- **Limitations**: Requires uploading CI test reports to a hosted platform; no local chaos scheduler or `sys.settrace` crash recorder.
 
-### [`astral-sh/ruff`](https://github.com/astral-sh/ruff) & [`astral-sh/uv`](https://github.com/astral-sh/uv)
-- **Role:** High-speed Rust-backed Python linter/formatter and package manager.
-- **Strength:** Orders-of-magnitude faster feedback loops with zero-config ergonomics.
-- **Relevance:** Sets the UX bar for CLI speed, exit codes, and developer trust that `flakegate` follows.
+### 3. Buildkite Test Engine
+- **Category**: Enterprise test management & flake analytics layer for Buildkite (https://buildkite.com/platform/test-engine).
+- **Strengths**: State-flip detection on default branches, team ownership routing, quarantine workflows (`bktest`), and intelligent test splitting.
+- **Limitations**: Tied to Buildkite's commercial CI ecosystem rather than a zero-dependency local Python library and MCP server.
 
-### [`pytest-dev/pluggy`](https://github.com/pytest-dev/pluggy)
-- **Role:** Hook-based microkernel plugin system for Python.
-- **Strength:** Clean separation of core contracts from domain plugins via entry points.
-- **Relevance:** Demonstrates why keeping `flakegate` focused on a single deterministic responsibility yields better composability.
+### 4. Datadog CI Visibility
+- **Category**: Commercial CI/CD observability platform (https://www.datadoghq.com/product/ci-cd-monitoring/ci-visibility/).
+- **Strengths**: Tracks first/last flaked dates, "New Flaky" facets per commit, and integrates with Test Impact Analysis.
+- **Limitations**: Commercial observability platform requiring Datadog agents/accounts; overkill for lightweight offline test diagnostics.
+
+### 5. BuildPulse
+- **Category**: CI-agnostic flaky test tracking & quarantine service (https://buildpulse.io/).
+- **Strengths**: JUnit XML ingestion, impact ranking by wasted CI minutes, automatic threshold quarantine, and Jira integration.
+- **Limitations**: External hosted service; does not permute execution order or capture local `sys.settrace` flight logs.
+
+### 6. Gradle Develocity (formerly Gradle Enterprise)
+- **Category**: Enterprise build & test reliability platform (https://gradle.com/develocity/).
+- **Strengths**: Deep historical failure analytics and retry classification across Java/Gradle/Maven monorepos.
+- **Limitations**: JVM-ecosystem focus and commercial enterprise licensing.
 
 ## Multi-Dimensional Comparison Matrix
 
-| Dimension | `flakegate` | `langchain-ai/langgraph` | `crewAIInc/crewAI` | Ad-Hoc Prompt Scripts |
-| :--- | :--- | :--- | :--- | :--- |
-| Deterministic Output | Yes (repeatable) | Depends on node code | No (LLM-driven) | No |
-| Runtime Dependencies | Zero (stdlib-first) | Heavy SDK stack | Heavy SDK stack | Variable |
-| Offline / Zero-Egress | Yes (local-first) | Requires config | Typically cloud LLM | Typically cloud LLM |
-| CI/CD Exit-Code Gate | Built-in | Custom wrapper | Custom wrapper | Fragile |
-| Stdio MCP Ergonomics | Native / aligned | Via adapters | Via adapters | None |
-| Cold-Start Latency | Negligible | Moderate | Moderate–high | Network-bound |
-| Operational Complexity | Single local CLI | Full app runtime | Full app runtime | Low, unmaintainable |
+| Dimension | `flakegate` | `pytest-flaky` | Trunk Flaky | Buildkite Test Engine | Datadog CI Vis. | BuildPulse |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Primary Job** | Chaos order, Wilson & trace | Inline test retries | Auto-quarantine | CI test mgmt & split | Observability | Impact & quarantine |
+| **SplitMix64 Chaos Schedule** | Built-in + Safe Rust | No | No | No | No | No |
+| **Wilson / Root-Cause Classify** | Built-in | No | Cross-run | State-flip | Flake facets | History trends |
+| **`sys.settrace` Flight Recorder** | Built-in (`blackbox.py`) | No | No | No | No | No |
+| **Markdown Doctest + Popper** | Built-in | No | No | No | No | No |
+| **Auto-Quarantine Workflow** | No (classifier only) | No (retries) | Yes | Yes | Dashboards | Yes |
+| **Runtime Dependencies** | `0` (pure stdlib) | `pytest` plugin | Cloud platform | Buildkite | Datadog | Hosted |
+| **Stdio MCP Server** | Built-in (`flakegate-mcp`) | None | None | None | None | None |
+| **Offline / Zero Egress** | Yes (100% local) | Yes | No (upload) | No (cloud) | No (cloud) | No (upload) |
+| **License / Cost** | Apache-2.0 / Comm. | Apache-2.0 | Freemium / Paid | Commercial | Commercial | Commercial |
 
-## When to Choose Competitors Instead
+## Architectural Differentiators
 
-- Choose [`langchain-ai/langgraph`](https://github.com/langchain-ai/langgraph) when you need durable, multi-step, stateful agent orchestration with checkpointing and human-in-the-loop interrupts.
-- Choose [`crewAIInc/crewAI`](https://github.com/crewAIInc/crewAI) when you want rapid role-based multi-agent prototyping backed by live LLMs.
-- Choose [`ray-project/ray`](https://github.com/ray-project/ray) when your workload requires distributed multi-node compute scheduling.
-- Choose [`microsoft/semantic-kernel`](https://github.com/microsoft/semantic-kernel) when standardizing on enterprise .NET/Python SDK ecosystems.
+- **Proactive Exposure vs. Passive Retries**: Deterministically permutes test order via SplitMix64 to *reproduce* hidden coupling instead of hiding it behind retries.
+- **Post-Mortem Context**: Bounded `sys.settrace` ring buffer captures the exact execution trail immediately before an exception.
+- **Zero-Dependency Portability**: Runs purely on Python 3.10+ stdlib with optional `#![forbid(unsafe_code)]` Rust acceleration.
 
-## Verified Primary Sources
+## When Competitors Are Strictly Superior
 
-1. `astral-sh/uv` — https://github.com/astral-sh/uv
-2. `astral-sh/ruff` — https://github.com/astral-sh/ruff
-3. `PyO3/pyo3` — https://github.com/PyO3/pyo3
-4. `pydantic/pydantic-core` — https://github.com/pydantic/pydantic-core
-5. `pydantic/pydantic-ai` — https://github.com/pydantic/pydantic-ai
-6. `FastMCP` — https://gofastmcp.com/
-7. `modelcontextprotocol/python-sdk` — https://github.com/modelcontextprotocol/python-sdk
-8. `langchain-ai/langgraph` — https://github.com/langchain-ai/langgraph
-9. `crewAIInc/crewAI` — https://github.com/crewAIInc/crewAI
-10. `microsoft/autogen` — https://github.com/microsoft/autogen
-11. `ray-project/ray` — https://github.com/ray-project/ray
-12. `microsoft/semantic-kernel` — https://github.com/microsoft/semantic-kernel
-13. `pytest-dev/pluggy` — https://github.com/pytest-dev/pluggy
-14. `standard-readme/standard-readme` — https://github.com/standard-readme/standard-readme
-15. `badges/shields` — https://github.com/badges/shields
-
-## Adoption & Migration Guidance
-
-1. **Start as a Local Gate:** Run the CLI on sample inputs locally and verify deterministic exit codes and JSON output.
-2. **Integrate into CI/CD:** Add a lightweight step to your workflow without provisioning databases or API secrets.
-3. **Expose via Stdio MCP:** Register the MCP entrypoint in your agent harness to give coding agents bounded, auditable verification.
-4. **Combine with Orchestrators:** Use graph/flow frameworks to sequence multi-step work while keeping this tool as the deterministic check node.
+- Choose **Trunk Flaky Tests** or **BuildPulse** when you want **automated PR quarantine** and Jira issue routing across team-wide JUnit XML history.
+- Choose **Buildkite Test Engine** when running **enterprise Buildkite pipelines** that need test splitting and code-owner routing.
+- Choose **Datadog CI Visibility** when consolidating **CI flake tracking, APM traces, and Test Impact Analysis** inside Datadog.
+- Choose **Gradle Develocity** for **Java/Gradle/Maven** enterprise monorepo build reliability.
+- Choose **`pytest-flaky`** for a **one-line retry decorator** while you investigate a known transient network test.
 
 ## Evaluation Methodology
 
-- Primary sources were reviewed across official GitHub repositories and documentation portals (2024–2026).
-- Comparison dimensions prioritize determinism, dependency footprint, offline capability, CI/CD exit-code ergonomics, MCP integration, cold-start latency, and operational complexity.
-- Non-goals and competitor strengths are documented explicitly so teams adopt the right tool for their workload.
+Each tool was evaluated on documented upstream capabilities: chaos scheduling, statistical classification, quarantine workflows, post-mortem tracing, and runtime footprint. No synthetic latency benchmarks against external hosted platforms are claimed.
 
-## Summary of Positioning
+## Deep-Dive Trade-Offs: Exposure vs. Quarantine
 
-- **Best Fit:** Teams and AI agents needing fast, reproducible, offline verification with zero external runtime dependencies.
-- **Complement, Not Replacement:** Designed to run inside CI/CD pipelines and alongside orchestrators such as `langgraph` or `crewAI`.
-- **Key Differentiator:** Deterministic exit codes, explicit FMEA failure-mode documentation, and stdio MCP ergonomics.
+1. **Finding Root Causes vs. Protecting Merge Velocity**: `flakegate` exposes order-dependent state leaks and captures crash traces; hosted platforms protect merge queues by quarantining known flakes.
+2. **Offline Diagnostics vs. Historical Warehouses**: Use `flakegate` locally in CI/agent loops without uploading test logs.
+
+## Maintenance & Update Cadence
+
+- **Quarterly**: Re-verify upstream links and features for `pytest-flaky`, Trunk, Buildkite, Datadog CI Visibility, BuildPulse, and Develocity.
+- **Per Release**: Re-run `pytest -q --repos flakegate` alongside `pytest -W error`.
+
+## Frequently Asked Questions (FAQ)
+
+**Q: Should I use `BlackboxFlightRecorder` in production?**
+No. `sys.settrace` adds interpreter overhead intended strictly for test and diagnostic runs.
+
+**Q: Does `flakegate` replace `pytest`?**
+No. It complements `pytest` with chaos scheduling, Wilson classification, flight recording, and Markdown doctesting.
+
+## Summary Recommendation
+
+- **Local Chaos Diagnosis, Flight Recording & Doctests**: Adopt `flakegate` (`pip install -e .`).
+- **Team-Wide Quarantine & Dashboards**: Pair with **Trunk Flaky Tests**, **BuildPulse**, **Buildkite Test Engine**, or **Datadog CI Visibility**.
+
+## Glossary
+
+- **Flaky Test**: Test that passes and fails on the same commit without code changes.
+- **Order-Dependent Flake**: Test whose result depends on prior tests polluting shared state.
+- **Quarantine**: Isolating a known flaky test so it no longer blocks pull-request merges.
+
+## Sources & References
+
+1. *Practical Flaky Test Prediction* (Gruber et al., arXiv): https://arxiv.org/abs/2302.09330
+2. *FlaKat: ML-Based Categorization for Flaky Tests* (arXiv): https://arxiv.org/abs/2403.01003
+3. *FlakyFix* (arXiv): https://arxiv.org/abs/2307.00012
+4. Trunk Flaky Tests: https://trunk.io/products/flaky-tests
+5. Buildkite Test Engine: https://buildkite.com/platform/test-engine
+6. Datadog CI Visibility: https://www.datadoghq.com/product/ci-cd-monitoring/ci-visibility/
+7. BuildPulse: https://buildpulse.io/
+8. Gradle Develocity: https://gradle.com/develocity/
+
+*Maintained in `skupriienko/flakegate` under Apache-2.0 + Community Seed.*
+
+## Additional Notes
+
+- **Reproducibility First**: Every SplitMix64 chaos schedule is seeded deterministically so CI failures replay identically locally.
+- **Zero-Egress Posture**: No test names, stack traces, or JUnit XML leave the runner.
+- **Complementary Ecosystem**: Run `flakegate` before quarantine to surface root-cause state leaks.
+
+*Last verified against upstream documentation in 2026.*

@@ -1,90 +1,110 @@
-# `flakegate` Architecture
+# flakegate — Architecture
 
-## Overview
+## 1. Architectural Overview
 
-`flakegate` is a deterministic, local-first engineering tool designed to run offline with zero mandatory runtime dependencies. It separates its public CLI / Python SDK / stdio MCP interface from pure evaluation logic so outputs remain reproducible in CI/CD pipelines, interactive agent harnesses, and air-gapped environments.
+`flakegate` (`v1.0.2`) is a zero-runtime-dependency flaky-test detector, chaos-order scheduler, post-mortem `sys.settrace` flight recorder, and Markdown doctest / Popperian falsifiability auditor. It pairs a typed Python 3.10+ control plane (`src/flakegate/`) with an optional Pure Safe Rust core (`flake_chaos_core`, `#![forbid(unsafe_code)]`) providing exact-parity SplitMix64 schedule permutation and Wilson/root-cause classification.
 
-## System Context & Dual-Plane Pipeline
+## 2. Dual-Plane Pipeline Diagram
 
 ```text
-  Caller (CLI | Python SDK | Stdio MCP JSON-RPC 2.0)
-                          |
-                          v
-  +--------------------------------------------------+
-  |               Input Validation Layer              |
-  |  (schema checks, bounds, safe path confinement)   |
-  +-------------------------+------------------------+
-                            |
-                            v
-  +--------------------------------------------------+
-  |              Deterministic Core Engine            |
-  |   (pure functions, repeatable scoring / gating)   |
-  +-------------------------+------------------------+
-                            |
-            +---------------+---------------+
-            v                               v
-   [Structured JSON / Exit Code]   [Human Markdown Report]
++-----------------------------------------------------------------------------+
+|                         CONTROL PLANE (Python 3.10+)                        |
+|                                                                             |
+|  Test IDs / Outcomes  |  Failing Callable  |  Markdown README / Docs        |
+|                                     |                                       |
+|                                     v                                       |
+|  [license_guard.py]  Apache-2.0 / Community Seed / Commercial check         |
+|  [models.py]         Typed dataclasses for schedules, outcomes & logs       |
+|                                     |                                       |
+|         +---------------------------+---------------------------+           |
+|         v                           v                           v           |
+|  [rust_core /               [blackbox.py]                [doctester.py]     |
+|   flake_chaos_core]         BlackboxFlightRecorder       & [popper_audit.py]|
+|  SplitMix64 chaos order     Bounded sys.settrace         Fenced Markdown    |
+|  & Wilson / root-cause      ring-buffer snapshots        runner + canary +  |
+|  classifier (safe Rust)     on exception                 falsifiability     |
+|         |                           |                           |           |
+|         +---------------------------+---------------------------+           |
+|                                     v                                       |
+|  [cli.py]  flakegate (alias: flake-chaos-gate)  |  [mcp_server.py]          |
+|            generate / analyze / benchmark       |  stdio JSON-RPC 2.0       |
++-----------------------------------------------------------------------------+
 ```
 
-## Module Responsibilities
+## 3. Source Module Map (`src/flakegate/`)
 
-| Layer | Responsibility | Invariant |
+| Module | Primary Responsibility | Key Contracts / Guarantees |
 | :--- | :--- | :--- |
-| CLI Entrypoint | Argument parsing, exit codes, `--json` output | Deterministic exit `0` (pass) / non-zero (fail) |
-| Python Public API | Typed immutable inputs & structured result objects | Pure functions with no hidden network calls |
-| Core Engine | Domain-specific analysis, gating, or scoring | Reproducible results for identical inputs |
-| MCP Server (where enabled) | Bounded stdio JSON-RPC 2.0 tool exposure | `shell=False`, no ambient remote egress |
+| `__init__.py` | Public SDK (`generate_chaos_schedule_raw`, `analyze_flake_outcomes_raw`) | Typed (`py.typed`), clean public API |
+| `models.py` | Typed dataclasses for schedules, classifications, and traces | JSON-serializable structured schemas |
+| `rust_core/` | `flake_chaos_core` SplitMix64 scheduler & Wilson classifier | `#![forbid(unsafe_code)]` with exact Python fallback |
+| `blackbox.py` | `BlackboxFlightRecorder` bounded `sys.settrace` ring buffer | Captures pre-crash state only for diagnostic runs |
+| `doctester.py` | Fenced Markdown Python block runner & sleeper canary checks | Verifies README examples stay runnable |
+| `popper_audit.py` | Popperian falsifiability auditor for test assertions | Flags weak/unfalsifiable checks |
+| `license_guard.py` | Dual-license check (Apache-2.0 / Community Seed / Commercial) | Offline deterministic check |
+| `cli.py` | CLI entrypoint (`flakegate` + legacy alias `flake-chaos-gate`) | Deterministic exit codes & benchmark mode |
+| `mcp_server.py` | Stdio JSON-RPC 2.0 MCP server (`flakegate-mcp`) | Bounded stdio framing; no stdout log leakage |
 
-## Design Invariants
+## 4. Core Capabilities
 
-1. **Zero-Egress Default:** All checks run locally without uploading user payloads to external SaaS APIs.
-2. **Fail-Closed Validation:** Malformed or incomplete inputs emit explicit diagnostic messages and non-zero exit codes rather than silent passes.
-3. **Deterministic Serialization:** JSON outputs are stable and diff-friendly for automated regression suites.
-4. **Minimal Dependency Surface:** Relying on the standard library eliminates transitive supply-chain churn and keeps cold-start latency negligible.
-5. **Clear Scope Boundaries:** Non-goals and alternatives are documented explicitly in `README.md` under `When NOT to Use`.
+1. **SplitMix64 Chaos Scheduling**: Generates deterministic, seed-reproducible test-order permutations (`rounds`, `seed`) to surface hidden state leaks between tests.
+2. **Wilson & Root-Cause Classification**: Uses statistical Wilson score intervals and outcome transitions to separate order-dependent state leaks from timing races.
+3. **`sys.settrace` Blackbox Flight Recorder**: Maintains a bounded ring buffer of execution frames/events dumped on exception for fast post-mortem diagnosis.
+4. **Markdown Doctester & Popper Audit**: Executes fenced Python blocks in docs, runs sleeper canary checks, and audits assertions for falsifiability.
 
-## Data Flow & Error Handling
+## 5. Core Design Invariants
 
-1. **Ingest:** Accept structured CLI flags, file paths, or JSON payloads from caller or MCP client.
-2. **Validate:** Reject invalid types, out-of-range thresholds, or unsafe paths before running domain logic.
-3. **Evaluate:** Execute deterministic rules/heuristics and record per-check pass/fail evidence.
-4. **Emit:** Return structured JSON for automation or concise Markdown/text for human review.
+1. **Zero Runtime Dependencies**: `pyproject.toml` declares `dependencies = []` — runs on Python 3.10+ stdlib.
+2. **1:1 Rust/Python Parity**: `flake_chaos_core` and the pure-Python fallback emit identical SplitMix64 schedules and root-cause classifications.
+3. **Bounded Memory in Tracing**: `BlackboxFlightRecorder` uses a fixed-size ring buffer so long test runs cannot leak memory.
+4. **Deterministic Seeds**: Identical `(test_ids, rounds, seed)` always produces the same schedule order.
 
-## AIAG-VDA Style FMEA Table
+## 6. AIAG-VDA FMEA (Failure Mode and Effects Analysis)
 
-| Failure Mode | Potential Effect | Severity | Cause | Occurrence | Detection | Mitigation |
-| :--- | :--- | :---: | :--- | :---: | :--- | :--- |
-| Malformed input payload | Runtime crash or ambiguous result | 6 | Unvalidated user/agent JSON | 4 | Input schema guard | Fail closed with actionable error message |
-| Nondeterministic output | Flaky CI/CD gates | 7 | Unsorted sets or clock/random drift | 3 | Snapshot/repeatability tests | Sort keys/outputs; avoid hidden randomness |
-| Over-scoped automation | Unwanted side effects on repo | 8 | Missing dry-run / read-only boundary | 2 | Automated test suite | Keep core pure and side-effect free |
-| Silent false negative | Defect escapes pre-flight gate | 8 | Weak threshold or skipped rule | 3 | Negative-case unit tests | Assert explicit failure cases in tests |
-| External dependency outage | Tool unusable offline | 5 | Network-bound library calls | 2 | Offline execution check | Zero runtime network dependencies |
+| ID | Failure Mode | Potential Effect | S | O | D | RPN | Mitigation & Control |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| F1 | `BlackboxFlightRecorder` enabled in prod | `sys.settrace` latency overhead on hot path | 7 | 2 | 1 | 14 | Explicit non-goal under `When NOT to Use` |
+| F2 | Rust worker binary not built | Native acceleration skipped | 3 | 4 | 1 | 12 | Automatic fallback to exact-parity pure Python |
+| F3 | Small sample size skews flake rate | False-positive quarantine | 6 | 3 | 2 | 36 | Wilson score lower bound avoids naive percentage cutoffs |
+| F4 | Unbounded crash trace buffer | High RAM usage on long test suites | 6 | 2 | 1 | 12 | Bounded ring buffer in `blackbox.py` |
+| F5 | Drifted fenced code in README | Broken onboarding snippets | 5 | 4 | 1 | 20 | `doctester.py` verifies fenced Python blocks |
+| F6 | Non-reproducible random seed | Cannot replay order-dependent failure | 7 | 2 | 1 | 14 | Explicit SplitMix64 `seed` parameter in scheduler |
 
-## Verification & Quality Gates
+## 7. CLI & MCP Integration Surface
 
-- Unit and integration tests executed locally via `pytest`.
-- Static linting and formatting checks via `ruff check .` / `ruff format --check .`.
-- Strict documentation and contract checks verified via CI drift gates.
-- End-to-end CLI smoke test confirming deterministic exit codes and clean JSON output.
+- **CLI**: `flakegate --help`, `flakegate benchmark` (and legacy alias `flake-chaos-gate`).
+- **Python SDK**: `generate_chaos_schedule_raw(test_ids, rounds=3, seed=42)` and `analyze_flake_outcomes_raw(...)`.
+- **MCP Server**: `flakegate-mcp` over stdio JSON-RPC 2.0 for CI/testing agents.
 
-## Operational Notes
+## 8. Verification & Quality Gates
 
-- Intended for local developer workstations, CI/CD runners, and stdio MCP agent clients.
-- Requires no background daemon, external database, or cloud account to execute core workflows.
-- When scaling to multi-tenant distributed telemetry or live production traffic switching, pair `flakegate` with dedicated infrastructure services rather than stretching a local-first gate.
+- **Test Suite**: `pytest -W error` (with Hypothesis property-based tests)
+- **Lint & Typing**: `ruff check` and `mypy`
+- **Optional Rust Build**: `cargo build --manifest-path rust/Cargo.toml --release`
+- **Runnable Example**: `examples/quickstart.py`
+- **Related Docs**: `docs/spec.md`, `docs/COMPETITIVE_RESEARCH.md`
 
-## Security & Threat Model
+## 9. Scope Boundaries
 
-- **Path Confinement:** File inputs are validated against explicit caller-supplied paths without shell interpolation.
-- **No Ambient Network Calls:** Core evaluation executes offline with zero outbound telemetry or hidden API requests.
-- **Bounded Resource Usage:** Deterministic single-pass algorithms prevent unbounded memory or CPU spikes.
-- **Safe Subprocess Handling:** Where optional workers exist, invocations use `shell=False` and structured JSON-over-stdio.
+`flakegate` is **not** a replacement for `pytest` test discovery or fixture management, and `BlackboxFlightRecorder` should never be attached to latency-critical production request paths.
 
-## Compatibility & Runtime Matrix
+## 10. Glossary
 
-| Environment | Support | Notes |
-| :--- | :--- | :--- |
-| Python 3.10+ / 3.11+ | Primary | Standard library only for core execution |
-| Linux / macOS / Windows | Supported | Pure Python CLI and stdio MCP protocol |
-| CI/CD (GitHub Actions / GitLab) | Supported | Deterministic exit codes and `--json` output |
-| Air-gapped / Offline | Supported | Zero runtime network dependencies |
+- **SplitMix64**: Fast, deterministic 64-bit PRNG used for reproducible chaos schedules.
+- **Wilson Score Interval**: Binomial proportion confidence interval accurate for small samples and rare flake rates.
+- **`sys.settrace`**: Python interpreter tracing hook used inside diagnostic test runs.
+- **Order-Dependent Flake**: Test whose outcome changes depending on which tests ran before it.
+
+*Verified for `flakegate` `v1.0.2` (`Apache-2.0` + Community Seed).*
+
+## 11. Operational Notes
+
+- Run `flakegate benchmark` to compare Pure Safe Rust worker vs pure-Python fallback throughput.
+- Pass `--seed` explicitly so chaos-order failures can be reproduced deterministically on any developer machine.
+- Use `flakegate-mcp` over stdio JSON-RPC 2.0 for agentic flaky-test triage.
+
+## 12. Related Specifications
+
+- Technical specification: `docs/spec.md`
+- Competitive comparison: `docs/COMPETITIVE_RESEARCH.md`
+- Dual license terms: `LICENSE` and `LICENSE-COMMERCIAL.md`
