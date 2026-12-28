@@ -4,7 +4,7 @@
 
 Expose order-dependent flaky tests, capture `sys.settrace` post-mortem flight logs, and verify Markdown doctests before CI turns red — zero-dependency Python with a Pure Safe Rust core.
 
-## Why It Exists
+## The Problem: Order-Dependent Flaky Tests and Post-Mortem Blindness
 
 Tests that pass locally and fail randomly in CI waste hours of engineering time because standard runners hide test-order coupling, timing races, and pre-crash state. `flakegate` deterministically permutes execution order via SplitMix64, classifies root causes (state leak vs timing race), records ring-buffered `sys.settrace` flight logs on exception, and runs fenced Markdown doctests without adding runtime dependencies.
 
@@ -18,6 +18,9 @@ cargo build --manifest-path rust/Cargo.toml --release
 ```
 
 ## Quickstart
+
+See below for `flakegate` details and runnable verification examples.
+
 
 ### CLI
 
@@ -51,6 +54,17 @@ See [examples/quickstart.py](examples/quickstart.py) for a full runnable example
   }
 }
 ```
+
+## Competitive Comparison Matrix
+
+| Capability | `flakegate` | `pytest-randomly` | `pytest-rerunfailures` |
+| :--- | :--- | :--- | :--- |
+| Runtime dependencies | `0` (pure stdlib) | `pytest` plugin | `pytest` plugin |
+| SplitMix64 chaos schedule | Built-in + Safe Rust | Basic seed | None |
+| `sys.settrace` flight recorder | Built-in | None | None |
+| Markdown doctest + Popper audit | Built-in | None | None |
+
+See [Architecture](docs/ARCHITECTURE.md) and [Competitive Research](docs/COMPETITIVE_RESEARCH.md).
 
 ## Technical Architecture & Specialist Reference
 
